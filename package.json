@@ -1,0 +1,27 @@
+{
+  "name": "solution-trace",
+  "displayName": "Solution Trace",
+  "description": "Record and review the history of a programming task in VS Code.",
+  "version": "0.0.1",
+  "private": true,
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "solution-trace.startRecording",
+        "category": "Solution Trace",
+        "title": "Start Recording"
+      }
+    ]
+  },
+  "scripts": {
+    "compile": "tsc -p ."
+  },
+  "devDependencies": {
+    "@types/vscode": "1.85.0",
+    "typescript": "5.8.3"
+  }
+}
