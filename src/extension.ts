@@ -1,34 +1,22 @@
 import * as vscode from 'vscode';
-
-interface Snapshot {
-    step: number;
-    elapsedMs: number;
-    text: string;
-}
-
-interface RecordingSession {
-    uri: string;
-    fileName: string;
-    startedAt: number;
-    initialText: string;
-    snapshots: Snapshot[];
-    finalText?: string;
-}
+import { Recording, type Session } from './session';
+import { openSession, saveSession } from './sessionFiles';
 
 export function activate(context: vscode.ExtensionContext): void {
-    let session: RecordingSession | undefined;
+    let recording: Recording | undefined;
+    let lastCompleted: { session: Session; source: vscode.Uri } | undefined;
     const indicator = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left);
     indicator.name = 'Solution Trace';
     indicator.tooltip = 'Остановить запись правок';
     indicator.command = 'solution-trace.stopRecording';
 
-    function updateIndicator(recording: RecordingSession): void {
-        indicator.text = `$(record) ${recording.fileName} · правок: ${recording.snapshots.length}`;
+    function updateIndicator(active: Recording): void {
+        indicator.text = `$(record) ${active.fileName} · правок: ${active.stepCount}`;
     }
 
     const startRecording = vscode.commands.registerCommand('solution-trace.startRecording', () => {
-        if (session && session.finalText === undefined) {
-            void vscode.window.showInformationMessage(`Уже идёт запись файла ${session.fileName}.`);
+        if (recording) {
+            void vscode.window.showInformationMessage(`Уже идёт запись файла ${recording.fileName}.`);
             return;
         }
 
@@ -38,48 +26,41 @@ export function activate(context: vscode.ExtensionContext): void {
             return;
         }
 
-        session = {
-            uri: document.uri.toString(),
-            fileName: document.uri.path.slice(document.uri.path.lastIndexOf('/') + 1),
-            startedAt: performance.now(),
-            initialText: document.getText(),
-            snapshots: [],
-        };
-        updateIndicator(session);
+        const fileName = document.uri.path.slice(document.uri.path.lastIndexOf('/') + 1);
+        recording = new Recording(document.uri.toString(), fileName, document.getText());
+        updateIndicator(recording);
         indicator.show();
     });
 
     const documentChanges = vscode.workspace.onDidChangeTextDocument(({ document }) => {
-        if (!session || session.finalText !== undefined || document.uri.toString() !== session.uri) {
+        if (!recording || document.uri.toString() !== recording.uri) {
             return;
         }
 
-        const previousText = session.snapshots.at(-1)?.text ?? session.initialText;
-        const text = document.getText();
-        if (text === previousText) {
-            return;
-        }
-
-        session.snapshots.push({
-            step: session.snapshots.length + 1,
-            elapsedMs: Math.round(performance.now() - session.startedAt),
-            text,
-        });
-        updateIndicator(session);
+        recording.record(document.getText());
+        updateIndicator(recording);
     });
 
-    const stopRecording = vscode.commands.registerCommand('solution-trace.stopRecording', () => {
-        if (!session || session.finalText !== undefined) {
+    const stopRecording = vscode.commands.registerCommand('solution-trace.stopRecording', async () => {
+        if (!recording) {
             void vscode.window.showInformationMessage('Нет активной записи.');
             return;
         }
 
-        session.finalText = session.snapshots.at(-1)?.text ?? session.initialText;
+        lastCompleted = { session: recording.finish(), source: vscode.Uri.parse(recording.uri) };
+        recording = undefined;
         indicator.hide();
-        void vscode.window.showInformationMessage(
-            `Запись ${session.fileName} остановлена. Правок: ${session.snapshots.length}.`,
-        );
+        await saveSession(lastCompleted.session, lastCompleted.source);
     });
 
-    context.subscriptions.push(indicator, startRecording, documentChanges, stopRecording);
+    const save = vscode.commands.registerCommand('solution-trace.saveSession', async () => {
+        if (!lastCompleted) {
+            void vscode.window.showInformationMessage('Нет завершённой сессии для сохранения.');
+            return;
+        }
+        await saveSession(lastCompleted.session, lastCompleted.source);
+    });
+    const open = vscode.commands.registerCommand('solution-trace.openSession', openSession);
+
+    context.subscriptions.push(indicator, startRecording, documentChanges, stopRecording, save, open);
 }

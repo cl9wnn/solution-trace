@@ -19,6 +19,16 @@
         "command": "solution-trace.stopRecording",
         "category": "Solution Trace",
         "title": "Stop Recording"
+      },
+      {
+        "command": "solution-trace.saveSession",
+        "category": "Solution Trace",
+        "title": "Save Session"
+      },
+      {
+        "command": "solution-trace.openSession",
+        "category": "Solution Trace",
+        "title": "Open Session"
       }
     ]
   },
