@@ -14,6 +14,11 @@
         "command": "solution-trace.startRecording",
         "category": "Solution Trace",
         "title": "Start Recording"
+      },
+      {
+        "command": "solution-trace.stopRecording",
+        "category": "Solution Trace",
+        "title": "Stop Recording"
       }
     ]
   },
