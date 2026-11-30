@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import { Recording, type Session } from './session';
 import { openSession, saveSession } from './sessionFiles';
+import { SessionHistory, snapshotScheme } from './sessionHistory';
 
 export function activate(context: vscode.ExtensionContext): void {
     let recording: Recording | undefined;
@@ -21,7 +22,7 @@ export function activate(context: vscode.ExtensionContext): void {
         }
 
         const document = vscode.window.activeTextEditor?.document;
-        if (!document || !document.uri.path.toLowerCase().endsWith('.cs')) {
+        if (!document || document.uri.scheme === snapshotScheme || !document.uri.path.toLowerCase().endsWith('.cs')) {
             void vscode.window.showInformationMessage('Для записи откройте файл .cs.');
             return;
         }
@@ -60,7 +61,15 @@ export function activate(context: vscode.ExtensionContext): void {
         }
         await saveSession(lastCompleted.session, lastCompleted.source);
     });
-    const open = vscode.commands.registerCommand('solution-trace.openSession', openSession);
+    const history = new SessionHistory();
+    const provider = history.register();
+    const open = vscode.commands.registerCommand('solution-trace.openSession', async () => {
+        const loaded = await openSession();
+        if (loaded) {
+            await history.open(loaded.source, loaded.session);
+        }
+    });
+    const showHistory = vscode.commands.registerCommand('solution-trace.showHistory', () => history.show());
 
-    context.subscriptions.push(indicator, startRecording, documentChanges, stopRecording, save, open);
+    context.subscriptions.push(indicator, startRecording, documentChanges, stopRecording, save, open, provider, showHistory);
 }

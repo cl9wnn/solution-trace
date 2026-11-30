@@ -12,6 +12,13 @@ export interface Session {
     finalText: string;
 }
 
+export function textAtStep(session: Session, step: number): string {
+    if (!Number.isSafeInteger(step) || step < 0 || step > session.snapshots.length) {
+        throw new Error('В сессии нет такого шага.');
+    }
+    return step === 0 ? session.initialText : session.snapshots[step - 1].text;
+}
+
 export class Recording {
     private readonly startedAt = performance.now();
     private readonly snapshots: Snapshot[] = [];

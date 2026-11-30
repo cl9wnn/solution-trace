@@ -30,7 +30,12 @@ export async function saveSession(session: Session, source: vscode.Uri): Promise
     }
 }
 
-export async function openSession(): Promise<void> {
+export async function readSession(source: vscode.Uri): Promise<Session> {
+    const bytes = await vscode.workspace.fs.readFile(source);
+    return parseSession(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
+}
+
+export async function openSession(): Promise<{ source: vscode.Uri; session: Session } | undefined> {
     try {
         const selected = await vscode.window.showOpenDialog({
             title: 'Открыть сессию Solution Trace',
@@ -40,10 +45,8 @@ export async function openSession(): Promise<void> {
         if (!selected?.length) {
             return;
         }
-        const document = await vscode.workspace.openTextDocument(selected[0]);
-        const session = parseSession(document.getText());
-        await vscode.window.showTextDocument(document);
-        void vscode.window.showInformationMessage(`Открыта сессия ${session.fileName}. Правок: ${session.snapshots.length}.`);
+        const source = selected[0];
+        return { source, session: await readSession(source) };
     } catch (error) {
         void vscode.window.showErrorMessage(`Не удалось открыть сессию. ${errorMessage(error)}`);
     }

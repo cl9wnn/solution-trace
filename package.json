@@ -29,6 +29,11 @@
         "command": "solution-trace.openSession",
         "category": "Solution Trace",
         "title": "Open Session"
+      },
+      {
+        "command": "solution-trace.showHistory",
+        "category": "Solution Trace",
+        "title": "Show Session History"
       }
     ]
   },
