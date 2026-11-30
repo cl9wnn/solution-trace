@@ -8,8 +8,22 @@
     "vscode": "^1.85.0"
   },
   "main": "./out/extension.js",
+  "activationEvents": ["onStartupFinished"],
   "contributes": {
+    "keybindings": [
+      {
+        "command": "solution-trace.toggleRecording",
+        "key": "ctrl+alt+r",
+        "when": "solutionTrace.canToggleRecording"
+      }
+    ],
     "commands": [
+      {
+        "command": "solution-trace.toggleRecording",
+        "category": "Solution Trace",
+        "title": "Toggle Recording",
+        "enablement": "solutionTrace.canToggleRecording"
+      },
       {
         "command": "solution-trace.startRecording",
         "category": "Solution Trace",

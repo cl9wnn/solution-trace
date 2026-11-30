@@ -8,30 +8,52 @@ export function activate(context: vscode.ExtensionContext): void {
     let lastCompleted: { session: Session; source: vscode.Uri } | undefined;
     const indicator = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left);
     indicator.name = 'Solution Trace';
-    indicator.tooltip = 'Остановить запись правок';
-    indicator.command = 'solution-trace.stopRecording';
+    indicator.command = 'solution-trace.toggleRecording';
 
-    function updateIndicator(active: Recording): void {
-        indicator.text = `$(record) ${active.fileName} · правок: ${active.stepCount}`;
+    function activeSourceDocument(): vscode.TextDocument | undefined {
+        const document = vscode.window.activeTextEditor?.document;
+        if (document && document.uri.scheme !== snapshotScheme && document.uri.path.toLowerCase().endsWith('.cs')) {
+            return document;
+        }
     }
 
-    const startRecording = vscode.commands.registerCommand('solution-trace.startRecording', () => {
+    function updateIndicator(active: Recording): void {
+        indicator.text = `$(debug-stop) ${active.fileName} · правок: ${active.stepCount}`;
+    }
+
+    function refreshControls(): void {
+        const available = Boolean(recording || activeSourceDocument());
+        void vscode.commands.executeCommand('setContext', 'solutionTrace.canToggleRecording', available);
+        if (!available) {
+            indicator.hide();
+            return;
+        }
+        if (recording) {
+            updateIndicator(recording);
+            indicator.tooltip = 'Остановить запись и сохранить сессию';
+        } else {
+            indicator.text = '$(record) Начать запись · Ctrl+Alt+R';
+            indicator.tooltip = 'Начать запись правок. Сочетание по умолчанию — Ctrl+Alt+R';
+        }
+        indicator.show();
+    }
+
+    function startRecording(): void {
         if (recording) {
             void vscode.window.showInformationMessage(`Уже идёт запись файла ${recording.fileName}.`);
             return;
         }
 
-        const document = vscode.window.activeTextEditor?.document;
-        if (!document || document.uri.scheme === snapshotScheme || !document.uri.path.toLowerCase().endsWith('.cs')) {
+        const document = activeSourceDocument();
+        if (!document) {
             void vscode.window.showInformationMessage('Для записи откройте файл .cs.');
             return;
         }
 
         const fileName = document.uri.path.slice(document.uri.path.lastIndexOf('/') + 1);
         recording = new Recording(document.uri.toString(), fileName, document.getText());
-        updateIndicator(recording);
-        indicator.show();
-    });
+        refreshControls();
+    }
 
     const documentChanges = vscode.workspace.onDidChangeTextDocument(({ document }) => {
         if (!recording || document.uri.toString() !== recording.uri) {
@@ -42,7 +64,7 @@ export function activate(context: vscode.ExtensionContext): void {
         updateIndicator(recording);
     });
 
-    const stopRecording = vscode.commands.registerCommand('solution-trace.stopRecording', async () => {
+    async function stopRecording(): Promise<void> {
         if (!recording) {
             void vscode.window.showInformationMessage('Нет активной записи.');
             return;
@@ -50,9 +72,9 @@ export function activate(context: vscode.ExtensionContext): void {
 
         lastCompleted = { session: recording.finish(), source: vscode.Uri.parse(recording.uri) };
         recording = undefined;
-        indicator.hide();
+        refreshControls();
         await saveSession(lastCompleted.session, lastCompleted.source);
-    });
+    }
 
     const save = vscode.commands.registerCommand('solution-trace.saveSession', async () => {
         if (!lastCompleted) {
@@ -71,5 +93,12 @@ export function activate(context: vscode.ExtensionContext): void {
     });
     const showHistory = vscode.commands.registerCommand('solution-trace.showHistory', () => history.show());
 
-    context.subscriptions.push(indicator, startRecording, documentChanges, stopRecording, save, open, provider, showHistory);
+    context.subscriptions.push(
+        indicator, documentChanges, save, open, provider, showHistory,
+        vscode.commands.registerCommand('solution-trace.startRecording', startRecording),
+        vscode.commands.registerCommand('solution-trace.stopRecording', stopRecording),
+        vscode.commands.registerCommand('solution-trace.toggleRecording', () => recording ? stopRecording() : startRecording()),
+        vscode.window.onDidChangeActiveTextEditor(refreshControls),
+    );
+    refreshControls();
 }
