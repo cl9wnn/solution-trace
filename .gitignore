@@ -13,6 +13,9 @@
 *.userosscache
 *.sln.docstates
 
+# JetBrains IDEs
+.idea/
+
 # Node.js and TypeScript
 node_modules/
 out/

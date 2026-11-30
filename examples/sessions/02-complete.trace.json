@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "fileName": "Solution.cs",
+  "initialText": "public static class Solution\n{\n    // Верните длину самого длинного непрерывного строго возрастающего участка.\n    // Для пустого массива ответ равен 0, для [1, 2, 2, 3] — 2.\n    public static int LongestIncreasingRun(int[] values)\n    {\n        throw new NotImplementedException();\n    }\n}\n",
+  "snapshots": [
+    {
+      "step": 1,
+      "elapsedMs": 0,
+      "text": "public static class Solution\n{\n    // Верните длину самого длинного непрерывного строго возрастающего участка.\n    // Для пустого массива ответ равен 0, для [1, 2, 2, 3] — 2.\n    public static int LongestIncreasingRun(int[] values)\n    {\n        if (values.Length == 0)\n        {\n            return 0;\n        }\n\n        int current = 1;\n        int longest = 1;\n\n        for (int i = 1; i < values.Length; i++)\n        {\n            if (values[i] > values[i - 1])\n            {\n                current++;\n            }\n            else\n            {\n                current = 1;\n            }\n\n            longest = Math.Max(longest, current);\n        }\n\n        return longest;\n    }\n}\n"
+    }
+  ],
+  "finalText": "public static class Solution\n{\n    // Верните длину самого длинного непрерывного строго возрастающего участка.\n    // Для пустого массива ответ равен 0, для [1, 2, 2, 3] — 2.\n    public static int LongestIncreasingRun(int[] values)\n    {\n        if (values.Length == 0)\n        {\n            return 0;\n        }\n\n        int current = 1;\n        int longest = 1;\n\n        for (int i = 1; i < values.Length; i++)\n        {\n            if (values[i] > values[i - 1])\n            {\n                current++;\n            }\n            else\n            {\n                current = 1;\n            }\n\n            longest = Math.Max(longest, current);\n        }\n\n        return longest;\n    }\n}\n"
+}
